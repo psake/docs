@@ -16,6 +16,7 @@ const sidebars: SidebarsConfig = {
   // Getting Started - For newcomers and quick onboarding
   gettingStartedSidebar: [
     'intro',
+    'migration-v4-to-v5',
     'tutorial-basics/installing',
     'tutorial-basics/getting-help',
     'tutorial-basics/run-psake',

@@ -11,7 +11,11 @@ A comprehensive glossary of terms and concepts used throughout psake documentati
 
 ### Build Script
 
-A PowerShell script containing psake task definitions, typically named `psakefile.ps1` or `default.ps1`. The build script defines all tasks, properties, and build logic for your project.
+A PowerShell script containing psake task definitions, named `psakefile.ps1`. The build script defines all tasks, properties, and build logic for your project.
+
+:::note Since psake 5.0
+Earlier versions also auto-detected `default.ps1`. As of psake 5.0, `psakefile.ps1` is the only auto-detected name — pass `-BuildFile` explicitly for any other name. See the [migration guide](/docs/migration-v4-to-v5) if you're upgrading an existing build.
+:::
 
 ```powershell
 # Example build script
@@ -469,6 +473,12 @@ Invoke-psake -docs
 - `-framework` - .NET Framework version
 - `-docs` - Show task documentation
 - `-detailedDocs` - Show detailed task information
+- `-OutputFormat` - `JSON`, `GitHubActions`, or `Annotated` output (v5+)
+- `-Quiet` - Suppress console output, still returns a [PsakeBuildResult](#psakebuildresult) (v5+)
+- `-NoCache` - Bypass [task caching](#task-caching) for this run (v5+)
+- `-CompileOnly` - Return the [build plan](#build-plan) without executing tasks (v5+)
+
+See also: [Declarative Task Syntax](#declarative-task-syntax), [Build Plan](#build-plan), [Task Caching](#task-caching), [PsakeBuildResult](#psakebuildresult), [Version Declaration](#version-declaration)
 
 ## CI/CD Terms
 
@@ -663,8 +673,68 @@ Task DeployProd -precondition { $Environment -eq 'Production' } {
 }
 ```
 
+## Version 5 Concepts
+
+### Declarative Task Syntax
+
+A hashtable alternative to named parameters on [`Task`](/docs/commands/Task) and [`Properties`](/docs/commands/Properties), introduced in psake 5.0. Keys are validated at compile time, so a typo'd key throws instead of being silently ignored.
+
+```powershell
+Task 'Build' @{
+    DependsOn = 'Clean'
+    Action    = { dotnet build }
+}
+```
+
+See also: [Task](#task), [Properties Block](#properties-block), [migration guide](/docs/migration-v4-to-v5#new-declarative-syntax)
+
+### Build Plan
+
+The compiled, validated representation of a build script's tasks and their dependency graph, produced by [`Get-PsakeBuildPlan`](/docs/commands/Get-PsakeBuildPlan) or the compile phase of `Invoke-psake`. Circular dependencies and missing tasks are caught here, before any task runs.
+
+```powershell
+$plan = Get-PsakeBuildPlan -BuildFile './psakefile.ps1'
+$plan.ExecutionOrder
+$plan.IsValid
+```
+
+See also: [Task Graph](#task-graph), [PsakeBuildResult](#psakebuildresult)
+
+### Task Caching
+
+Skipping a task when its `Inputs`, `Outputs`, and `Action` scriptblock text hash to the same value as a previous run. Declared via the `Inputs`/`Outputs` keys in the [declarative task syntax](#declarative-task-syntax).
+
+```powershell
+Task 'Build' @{
+    Inputs  = 'src/**/*.cs'
+    Outputs = 'bin/**/*.dll'
+    Action  = { dotnet build }
+}
+```
+
+Use [`Clear-PsakeCache`](/docs/commands/Clear-PsakeCache) to clear cached results, or `Invoke-psake -NoCache` to bypass the cache for one run.
+
+See also: [migration guide](/docs/migration-v4-to-v5#task-caching-with-inputsoutputs)
+
+### PsakeBuildResult
+
+The structured object returned by `Invoke-psake`, containing `Success`, `Duration`, a `Tasks` array of `PsakeTaskResult` (`Name`, `Status`, `Duration`, `Cached`), and `ErrorMessage` on failure. Replaces relying solely on `$psake.build_success`, which is still set for backward compatibility.
+
+See also: [$psake Variable](#psake-variable), [migration guide](/docs/migration-v4-to-v5#structured-output)
+
+### Version Declaration
+
+A `Version` call at the top of a build script that declares the required psake major version. The compile phase validates it before any task runs.
+
+```powershell
+Version 5
+```
+
+See also: [Invoke-psake](#invoke-psake), [migration guide](/docs/migration-v4-to-v5#version-declaration)
+
 ## See Also
 
+- [Migration Guide](/docs/migration-v4-to-v5) - Upgrading a build script from v4 to v5
 - [Cheat Sheet](/docs/reference/cheat-sheet) - Quick reference for common patterns
 - [Configuration Reference](/docs/reference/configuration-reference) - All configuration options
 - [Exit Codes](/docs/reference/exit-codes) - Exit code meanings
