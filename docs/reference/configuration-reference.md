@@ -14,7 +14,7 @@ Complete reference for all psake configuration options, build script settings, a
 #### -buildFile
 
 **Type:** `string`
-**Default:** `psakefile.ps1` or `default.ps1`
+**Default:** `psakefile.ps1`
 **Description:** Path to the psake build script to execute.
 
 ```powershell
@@ -28,9 +28,7 @@ Invoke-psake -buildFile ./build/custom-build.ps1
 Invoke-psake -buildFile C:\projects\myapp\build.ps1
 ```
 
-**Search order for default build files:**
-1. `psakefile.ps1`
-2. `default.ps1`
+As of psake 5.0, `psakefile.ps1` is the only auto-detected build file name. Earlier versions also fell back to `default.ps1`; rename your build file or pass `-buildFile` explicitly. See the [migration guide](/docs/migration-v4-to-v5) if you're upgrading an existing v4 build script.
 
 #### -taskList
 
