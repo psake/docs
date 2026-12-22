@@ -677,7 +677,7 @@ Task DeployProd -precondition { $Environment -eq 'Production' } {
 
 ### Declarative Task Syntax
 
-A hashtable alternative to named parameters on [`Task`](/docs/commands/Task) and [`Properties`](/docs/commands/Properties), introduced in psake 5.0. Keys are validated at compile time, so a typo'd key throws instead of being silently ignored.
+A hashtable alternative to named parameters on [`Task`](/docs/commands/Task) and [`Properties`](/docs/commands/Properties), introduced in psake 5.0. On `Task`, keys are validated against the known parameter set at compile time, so a typo'd key throws instead of being silently ignored. `Properties`'s hashtable form only validates that each key is a legal PowerShell variable name — it has no fixed key set, so a misspelled property name is accepted without error.
 
 ```powershell
 Task 'Build' @{
@@ -702,15 +702,17 @@ See also: [Task Graph](#task-graph), [PsakeBuildResult](#psakebuildresult)
 
 ### Task Caching
 
-Skipping a task when its `Inputs`, `Outputs`, and `Action` scriptblock text hash to the same value as a previous run. Declared via the `Inputs`/`Outputs` keys in the [declarative task syntax](#declarative-task-syntax).
+Skipping a task when the SHA256 hash of its `Action` scriptblock text plus its resolved `Inputs` file contents matches a previous run, and its `Outputs` still exist. Declared via the `Inputs`/`Outputs` keys in the [declarative task syntax](#declarative-task-syntax).
 
 ```powershell
 Task 'Build' @{
-    Inputs  = 'src/**/*.cs'
-    Outputs = 'bin/**/*.dll'
+    Inputs  = 'src/*.cs'
+    Outputs = 'bin/*.dll'
     Action  = { dotnet build }
 }
 ```
+
+`Outputs` are checked for existence only, not hashed, so editing an existing output file in place doesn't invalidate the cache. String patterns don't expand `**` recursively (`Resolve-Path` semantics); use a scriptblock with `Get-ChildItem -Recurse` for nested trees.
 
 Use [`Clear-PsakeCache`](/docs/commands/Clear-PsakeCache) to clear cached results, or `Invoke-psake -NoCache` to bypass the cache for one run.
 

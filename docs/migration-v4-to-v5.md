@@ -60,22 +60,26 @@ Properties {
 }
 ```
 
-A typo'd key in either hashtable throws a validation error at compile time, rather than silently being ignored.
+`Task`'s hashtable validates its keys against the known parameter set at compile time, so a typo'd key (e.g. `Dependson`) throws rather than being silently ignored. `Properties`'s hashtable only checks that each key is a legal PowerShell variable name — it has no fixed key set to validate against, so a misspelled property name (e.g. `Configuraton`) is accepted without error, the same as it would be as an unused `$Configuraton` in the scriptblock form.
 
 ## Task Caching with Inputs/Outputs
 
 ```powershell
 Task 'Build' @{
     DependsOn = 'Clean'
-    Inputs    = 'src/**/*.cs', 'src/**/*.csproj'
-    Outputs   = 'bin/**/*.dll'
+    Inputs    = 'src/*.cs', 'src/*.csproj'
+    Outputs   = 'bin/*.dll'
     Action    = { dotnet build -c $Configuration }
 }
 ```
 
-When the task runs, psake computes a SHA256 hash of all input files plus the `Action` scriptblock text. On subsequent runs, if the hash matches and the output files exist, the task is skipped and reported as cached.
+When the task runs, psake computes a SHA256 hash of the `Action` scriptblock text plus the contents of every resolved `Inputs` file. On the next run, if that hash still matches and every `Outputs` entry still resolves to at least one existing file, the task is skipped and reported as cached. `Outputs` are checked for existence only, not hashed — editing an existing output file in place won't by itself invalidate the cache.
 
-`Inputs` and `Outputs` also accept scriptblocks for dynamic file resolution:
+:::note Glob patterns don't recurse
+`Inputs`/`Outputs` string patterns are resolved with `Resolve-Path`, which does not expand `**` as a recursive wildcard — `src/**/*.cs` will miss a file like `src/App/Services/Foo.cs`. For a tree deeper than one directory, use a scriptblock with `Get-ChildItem -Recurse` instead.
+:::
+
+`Inputs` and `Outputs` also accept scriptblocks, which is the only way to match files nested more than one directory deep, and is also useful when the file list depends on configuration, environment, or filtering logic that glob patterns can't express:
 
 ```powershell
 Task 'Build' @{
@@ -85,8 +89,6 @@ Task 'Build' @{
     Action    = { dotnet build -c $Configuration }
 }
 ```
-
-This is useful when the file list depends on configuration, environment, or filtering logic that glob patterns can't express.
 
 Use [`Clear-PsakeCache`](/docs/commands/Clear-PsakeCache) to force a full rebuild, or `Invoke-psake -NoCache` to bypass the cache for a single run.
 
