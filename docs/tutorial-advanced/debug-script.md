@@ -61,3 +61,18 @@ to load your build script and click on the left margin to set a breakpoint, then
 run the invoke-psake function from the command window that is within the ISE
 (its in the bottom pane of the ISE). Then you can use the functions keys to
 debug your build script (F10, F11, etc.. they are under the "Debug" menu).
+
+## Debugging in VS Code
+
+The [PowerShell extension for VS Code](https://marketplace.visualstudio.com/items?itemName=ms-vscode.powershell)
+gives you the same breakpoint-and-step workflow as the ISE:
+
+1. Open your psakefile.ps1 in VS Code.
+2. Click in the gutter next to a line to set a breakpoint (a red dot appears).
+3. Run your build from an Integrated Console with `Invoke-psake` so the
+   dot-sourced task bodies hit your breakpoints, then step through with the
+   same `F10`/`F11`/`F5` keys the ISE uses, or the debugger commands above.
+
+See the [Debugging Guide](/docs/troubleshooting/debugging-guide#debugging-in-vs-code)
+for `launch.json` configurations, attach-to-process debugging, and other
+VS Code-specific debugging techniques.

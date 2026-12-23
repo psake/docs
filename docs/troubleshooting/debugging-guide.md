@@ -197,20 +197,38 @@ If using Visual Studio Code with PowerShell extension:
 }
 ```
 
-Or debug the Invoke-psake call:
+Launching a script directly this way bypasses `Invoke-psake`'s own argument
+parsing, `-docs` mode, and output formatting, because psake doesn't just run
+a build file top-to-bottom — `Invoke-psake` dot-sources it into the module's
+own context via an internal `Invoke-InBuildFileScope` call. A `launch`
+configuration's `script` property must be an absolute path to a script file,
+never a cmdlet or function name, so a configuration like
+`"script": "Invoke-psake"` will not work.
+
+To debug a build the way you'd actually run it — through `Invoke-psake`,
+with its arguments, docs mode, and task list intact — use the extension's
+"PowerShell Interactive Session" configuration instead, which launches a
+debugger-attached console without targeting a specific script:
 
 ```json
 {
-    "name": "Debug psake",
+    "name": "PowerShell Interactive Session",
     "type": "PowerShell",
     "request": "launch",
-    "script": "Invoke-psake",
-    "args": [
-        "-buildFile", "${workspaceFolder}/psakefile.ps1",
-        "-taskList", "Build"
-    ]
+    "cwd": "${workspaceFolder}"
 }
 ```
+
+Start that configuration, set your breakpoints in the open psakefile.ps1 (or
+call `Set-PSBreakpoint`/`Wait-Debugger` inline), then type the full
+`Invoke-psake` command at the Integrated Console prompt:
+
+```powershell
+Invoke-psake -buildFile ./psakefile.ps1 -taskList Build
+```
+
+Execution stops at your breakpoints as soon as the dot-sourced task body
+reaches them, same as it would in a plain script.
 
 ## Inspecting Task Execution
 
