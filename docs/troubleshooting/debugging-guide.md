@@ -503,6 +503,31 @@ Task Build {
 # Invoke-psake -WhatIf
 ```
 
+### Debugging Inside an `exec {}` Child Process
+
+The PowerShell debugger — whether you're stepping through the console,
+VS Code, or any other PowerShell debug session — only steps through
+PowerShell code. `exec { }` launches an external process (`dotnet`, `npm`,
+`msbuild`, etc.), and a breakpoint or `Wait-Debugger` call inside the
+`exec` block pauses *psake's* PowerShell code around the call, not the
+child process itself; you can't step into a hanging `dotnet build` the
+same way you step into a task body.
+
+To debug the child process interactively, attach a debugger built for
+*its* runtime to the running process instead:
+
+- **.NET processes** (`dotnet build`, `dotnet test`, etc.): attach VS Code's
+  C# / `coreclr` debugger (the "Debug" extension for C#, or `csharp` debug
+  type) to the process by PID, the same way the PowerShell extension's
+  `attach` request works for PowerShell processes.
+- **Node.js processes** (`npm run build`, etc.): launch with
+  `node --inspect-brk` and attach VS Code's Node debugger.
+
+For anything else, fall back to the output-capture techniques above
+(`exec { ... } -PassThru`, redirecting to a log file, or running the
+command manually outside of psake with its own `--verbose`/`--debug`
+flag) to see what it's doing.
+
 ## Common Debugging Scenarios
 
 ### Scenario 1: Task Not Running as Expected
