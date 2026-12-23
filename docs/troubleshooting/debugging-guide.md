@@ -727,6 +727,47 @@ Invoke-Command -Session $session -ScriptBlock {
 Enter-PSSession $session
 ```
 
+### Attaching to a Running Build
+
+If a build is already running — kicked off from another terminal, a
+scheduled task, or a remote/CI agent — you don't need to restart it to debug
+it. PowerShell can attach its debugger to an existing runspace instead.
+
+**From the console**, find a runspace to debug with `Get-Process` and then
+attach with `Debug-Runspace`:
+
+```powershell
+# Find the running PowerShell process
+Get-Process pwsh, powershell -ErrorAction SilentlyContinue
+
+# Attach to its default runspace and start debugging
+Debug-Runspace -Id <processId>
+
+# Or debug a specific background job
+Debug-Job -Id <jobId>
+```
+
+Breakpoints you've already set with `Set-PSBreakpoint` (or hit via
+`Wait-Debugger`) in that process will pause execution as soon as you attach.
+
+**From VS Code**, use the `attach` request type instead of `launch`:
+
+```json
+{
+    "type": "PowerShell",
+    "request": "attach",
+    "name": "PowerShell Attach to Host Process",
+    "processId": "${command:PickPSHostProcess}",
+    "runspaceId": 1
+}
+```
+
+Starting this configuration prompts you to pick a running PowerShell host
+process (local or, via the config's `computerName` property, remote) and
+attaches the debugger to it — the VS Code equivalent of `Debug-Runspace`,
+useful when a long `Invoke-psake` run is already in progress and you want to
+find out why it's stuck.
+
 ### Debugging in CI/CD
 
 ```powershell
