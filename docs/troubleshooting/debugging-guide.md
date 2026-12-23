@@ -237,10 +237,10 @@ configuration to get a fresh PowerShell runspace — and therefore a clean
 }
 ```
 
-By default the temporary console closes as soon as the debug session ends,
-which can hide the last output of a build that just failed. Set
-`temporaryConsoleWindowActionOnDebugEnd` to `"keep"` if you want to inspect
-that output after debugging stops:
+The temporary console stays open by default when the debug session ends,
+so you can inspect a failed build's last output. You can also set
+`temporaryConsoleWindowActionOnDebugEnd` to `"keep"` explicitly to preserve
+that behavior:
 
 ```json
 {
