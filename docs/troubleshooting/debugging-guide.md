@@ -122,7 +122,7 @@ Set-PSBreakpoint -Variable Configuration -Mode ReadWrite -Script .\psakefile.ps1
 Invoke-psake
 ```
 
-**Method 4: Inline breakpoint**
+**Method 4: Inline breakpoint — prefer `Wait-Debugger`**
 
 Add directly in your psakefile.ps1:
 
@@ -131,12 +131,22 @@ Task Build {
     # Execution will pause here
     Wait-Debugger
 
-    # Or use the older method
-    Set-PSBreakpoint -Script $PSCommandPath -Line $MyInvocation.ScriptLineNumber
-
     exec { dotnet build }
 }
 ```
+
+`Wait-Debugger` is the better fit for task bodies specifically because of
+*how* psake invokes them: `Invoke-psake` dot-sources your psakefile into its
+own module scope rather than running it as a plain top-level script, so a
+line breakpoint you set beforehand with `Set-PSBreakpoint -Script $PSCommandPath
+-Line $MyInvocation.ScriptLineNumber` may not bind the way it would for a
+directly-executed script. Microsoft's own documentation for `Wait-Debugger`
+calls this out directly: it's "useful when debugging processes that invoke
+scripts in ways that don't easily support `Set-PSBreakpoint`, such as
+invocation inside a module function" — exactly psake's situation. Drop
+`Wait-Debugger` into the task body you want to inspect and it stops execution
+there as soon as a debugger (the console debugger, VS Code, etc.) attaches,
+no pre-set breakpoint required.
 
 ### Debugger Commands
 
