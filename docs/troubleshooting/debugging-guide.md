@@ -220,6 +220,39 @@ Invoke-psake -buildFile ./psakefile.ps1 -taskList Build
 Execution stops at your breakpoints as soon as the dot-sourced task body
 reaches them, same as it would in a plain script.
 
+psake's module keeps mutable state across a run (the `$psake` context
+stack, cached properties, etc.), so a debug session that reuses the same
+console between runs can show stale values left over from a previous
+`Invoke-psake` call. Set `createTemporaryIntegratedConsole` on the launch
+configuration to get a fresh PowerShell runspace — and therefore a clean
+`$psake` context — every time you start debugging:
+
+```json
+{
+    "name": "PowerShell Interactive Session",
+    "type": "PowerShell",
+    "request": "launch",
+    "cwd": "${workspaceFolder}",
+    "createTemporaryIntegratedConsole": true
+}
+```
+
+By default the temporary console closes as soon as the debug session ends,
+which can hide the last output of a build that just failed. Set
+`temporaryConsoleWindowActionOnDebugEnd` to `"keep"` if you want to inspect
+that output after debugging stops:
+
+```json
+{
+    "name": "PowerShell Interactive Session",
+    "type": "PowerShell",
+    "request": "launch",
+    "cwd": "${workspaceFolder}",
+    "createTemporaryIntegratedConsole": true,
+    "temporaryConsoleWindowActionOnDebugEnd": "keep"
+}
+```
+
 ## Inspecting Task Execution
 
 ### View Task Documentation
