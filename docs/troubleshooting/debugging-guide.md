@@ -733,22 +733,29 @@ If a build is already running — kicked off from another terminal, a
 scheduled task, or a remote/CI agent — you don't need to restart it to debug
 it. PowerShell can attach its debugger to an existing runspace instead.
 
-**From the console**, find a runspace to debug with `Get-Process` and then
-attach with `Debug-Runspace`:
+**From the console**, find the PowerShell process with `Get-Process`, enter
+it with `Enter-PSHostProcess`, and identify the build's runspace with
+`Get-Runspace`:
 
 ```powershell
 # Find the running PowerShell process
 Get-Process pwsh, powershell -ErrorAction SilentlyContinue
 
-# Attach to its default runspace and start debugging
-Debug-Runspace -Id <processId>
+# Enter the target process and identify the runspace running the build
+Enter-PSHostProcess -Id <processId>
+Get-Runspace
+Debug-Runspace -Id <runspaceId>
 
-# Or debug a specific background job
+# After detaching from the debugger, leave the target process
+Exit-PSHostProcess
+
+# Alternatively, debug a background job from the session that created it
 Debug-Job -Id <jobId>
 ```
 
-Breakpoints you've already set with `Set-PSBreakpoint` (or hit via
-`Wait-Debugger`) in that process will pause execution as soon as you attach.
+After attaching, execution pauses when the runspace reaches a breakpoint set
+with `Set-PSBreakpoint` or `Wait-Debugger`. To break immediately, use
+`Debug-Runspace -Id <runspaceId> -BreakAll` (PowerShell 7.2 or later).
 
 **From VS Code**, use the `attach` request type instead of `launch`:
 
