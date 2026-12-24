@@ -775,6 +775,20 @@ attaches the debugger to it — the VS Code equivalent of `Debug-Runspace`,
 useful when a long `Invoke-psake` run is already in progress and you want to
 find out why it's stuck.
 
+If nothing seems to happen after attaching, keep in mind:
+
+- `runspaceId: 1` assumes the build is running on the process's default
+  runspace, which is usually true for a plain `pwsh`/`powershell` window
+  running `Invoke-psake` directly, but isn't guaranteed. If the attach
+  doesn't reach your breakpoint, use `Enter-PSHostProcess`/`Get-Runspace`
+  from a second console to find the real runspace ID and update the
+  configuration.
+- Attaching enables PowerShell's `BreakAll` feature, which breaks at the
+  *next command the runspace executes* rather than jumping straight to your
+  `Wait-Debugger` call or breakpoint. You can land inside psake's own module
+  code first — if so, press "Continue" (one or more times) until you reach
+  the line you actually wanted.
+
 ### Debugging in CI/CD
 
 ```powershell
