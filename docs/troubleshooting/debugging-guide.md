@@ -174,54 +174,44 @@ Get-PSBreakpoint | Remove-PSBreakpoint
 
 ### Debugging in VS Code
 
-If using Visual Studio Code with PowerShell extension:
-
-1. Open your psakefile.ps1 in VS Code
-2. Click in the gutter to set breakpoints (red dots)
-3. Press F5 or use "Run and Debug"
-4. Add launch configuration in `.vscode/launch.json`:
+If using Visual Studio Code with PowerShell extension, add this launch
+configuration to `.vscode/launch.json`:
 
 ```json
 {
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Debug psake Build",
+            "name": "PowerShell Interactive Session",
             "type": "PowerShell",
             "request": "launch",
-            "script": "${workspaceFolder}/psakefile.ps1",
-            "args": [],
             "cwd": "${workspaceFolder}"
         }
     ]
 }
 ```
 
-Launching a script directly this way bypasses `Invoke-psake`'s own argument
-parsing, `-docs` mode, and output formatting, because psake doesn't just run
-a build file top-to-bottom — `Invoke-psake` dot-sources it into the module's
-own context via an internal `Invoke-InBuildFileScope` call. A `launch`
-configuration's `script` property must be an absolute path to a script file,
-never a cmdlet or function name, so a configuration like
-`"script": "Invoke-psake"` will not work.
+It's tempting to instead point a `launch` configuration's `script` property
+directly at `psakefile.ps1` (or even at `Invoke-psake` itself) so F5 "just
+runs the build," but **neither works**: `script` must be a path to a script
+file, never a cmdlet name, so `"script": "Invoke-psake"` never launches
+anything. And launching `psakefile.ps1` on its own throws immediately —
+`Invoke-psake` pushes a psake context (`$psake.Context.Push(...)`) *before*
+dot-sourcing your build file via an internal `Invoke-InBuildFileScope` call;
+skip that step and the first `Task` declaration in the file fails with
+`Exception calling "Peek" with "0" argument(s): "Stack empty."`, because
+`Task` expects that context to already exist.
 
-To debug a build the way you'd actually run it — through `Invoke-psake`,
-with its arguments, docs mode, and task list intact — use the extension's
-"PowerShell Interactive Session" configuration instead, which launches a
-debugger-attached console without targeting a specific script:
+Use "PowerShell Interactive Session" instead: it opens a debugger-attached
+console without targeting a specific script, so you run the build the way
+you actually would:
 
-```json
-{
-    "name": "PowerShell Interactive Session",
-    "type": "PowerShell",
-    "request": "launch",
-    "cwd": "${workspaceFolder}"
-}
-```
-
-Start that configuration, set your breakpoints in the open psakefile.ps1 (or
-call `Set-PSBreakpoint`/`Wait-Debugger` inline), then type the full
-`Invoke-psake` command at the Integrated Console prompt:
+1. Open your psakefile.ps1 in VS Code.
+2. Click in the gutter to set breakpoints (red dots), or call
+   `Set-PSBreakpoint`/`Wait-Debugger` inline.
+3. Press F5 or use "Run and Debug", selecting "PowerShell Interactive
+   Session". An Integrated Console opens, attached to the debugger.
+4. Type the full `Invoke-psake` command at that prompt:
 
 ```powershell
 Invoke-psake -buildFile ./psakefile.ps1 -taskList Build
