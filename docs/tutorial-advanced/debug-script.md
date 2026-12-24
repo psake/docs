@@ -74,5 +74,4 @@ gives you the same breakpoint-and-step workflow as the ISE:
    same `F10`/`F11`/`F5` keys the ISE uses, or the debugger commands above.
 
 See the [Debugging Guide](/docs/troubleshooting/debugging-guide#debugging-in-vs-code)
-for `launch.json` configurations, attach-to-process debugging, and other
-VS Code-specific debugging techniques.
+for `launch.json` configurations and the interactive-session debugging workflow.
