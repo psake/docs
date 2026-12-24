@@ -517,14 +517,13 @@ To debug the child process interactively, attach a debugger built for
 *its* runtime to the running process instead:
 
 - **.NET processes** (`dotnet build`, `dotnet test`, etc.): attach VS Code's
-  C# / `coreclr` debugger (the "Debug" extension for C#, or `csharp` debug
-  type) to the process by PID, the same way the PowerShell extension's
-  `attach` request works for PowerShell processes.
+  C# extension's debugger with `"type": "coreclr"`, `"request": "attach"`,
+  and `processId` set to the target process's PID in `launch.json`.
 - **Node.js processes** (`npm run build`, etc.): launch with
   `node --inspect-brk` and attach VS Code's Node debugger.
 
 For anything else, fall back to the output-capture techniques above
-(`exec { ... } -PassThru`, redirecting to a log file, or running the
+(`$output = exec { ... }`, redirecting to a log file, or running the
 command manually outside of psake with its own `--verbose`/`--debug`
 flag) to see what it's doing.
 
