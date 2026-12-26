@@ -140,13 +140,29 @@ Task Build {
 own module scope rather than running it as a plain top-level script, so a
 line breakpoint you set beforehand with `Set-PSBreakpoint -Script $PSCommandPath
 -Line $MyInvocation.ScriptLineNumber` may not bind the way it would for a
-directly-executed script. Microsoft's own documentation for `Wait-Debugger`
-calls this out directly: it's "useful when debugging processes that invoke
-scripts in ways that don't easily support `Set-PSBreakpoint`, such as
-invocation inside a module function" — exactly psake's situation. Drop
-`Wait-Debugger` into the task body you want to inspect and it stops execution
-there as soon as a debugger (the console debugger, VS Code, etc.) attaches,
-no pre-set breakpoint required.
+directly-executed script. `Wait-Debugger` has no such dependency — drop it
+into the task body you want to inspect and PowerShell stops execution there
+unconditionally, no pre-set breakpoint required.
+
+What happens next depends on *where* you ran `Invoke-psake`. If you ran it
+in an ordinary interactive console — a plain terminal window, or VS Code's
+own integrated terminal — that console immediately becomes its own debugger:
+you'll see an `Entering debug mode` message and a `[DBG]: PS>>` prompt right
+there, and you debug with the same `s`/`v`/`o`/`c`/`q` commands as any other
+breakpoint (this is exactly what Microsoft's own `Wait-Debugger` example
+shows — running a script with `Wait-Debugger` in it from `PS D:\>` drops you
+straight into `[DBG]: PS D:\>>` in that same window). Nothing external needs
+to attach, and nothing external *can* take over that debug loop — don't
+bother with VS Code's "attach to process" here, it won't gain control of a
+console that's already debugging itself; just type debugger commands into
+the window where `Invoke-psake` is running.
+
+`Wait-Debugger`'s "waits for a debugger to be attached" behavior only
+matters when there's no interactive console to claim the break — a
+background job (`Start-Job`/`Start-ThreadJob`), a Windows Scheduled Task, or
+a non-interactive CI/remote run. That's the scenario an external debugger
+(VS Code's "attach to process", or `Debug-Runspace`/`Enter-PSHostProcess`
+from another console) is actually for.
 
 ### Debugger Commands
 
