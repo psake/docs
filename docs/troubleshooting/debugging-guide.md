@@ -513,6 +513,15 @@ PowerShell code. `exec { }` launches an external process (`dotnet`, `npm`,
 child process itself; you can't step into a hanging `dotnet build` the
 same way you step into a task body.
 
+Stepping over an `exec { ... }` line takes **two** "Step Over" presses, not
+one: `exec` invokes the scriptblock argument with `& $Cmd` internally, and
+since that scriptblock is written inline in your psakefile (not a separately
+defined function), the debugger still treats its source lines as part of
+the file you're debugging and steps into it first. The second "Step Over"
+is the one that passes over the actual external command — the one you
+genuinely can't step into, because at that point it's a real OS process,
+not PowerShell code.
+
 To debug the child process interactively, attach a debugger built for
 *its* runtime to the running process instead:
 
