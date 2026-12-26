@@ -729,9 +729,18 @@ Enter-PSSession $session
 
 ### Attaching to a Running Build
 
-If a build is already running — kicked off from another terminal, a
-scheduled task, or a remote/CI agent — you don't need to restart it to debug
-it. PowerShell can attach its debugger to an existing runspace instead.
+This section is for a build running **without an interactive console of its
+own** — a background job (`Start-Job`/`Start-ThreadJob`), a Windows
+Scheduled Task, or a headless remote/CI run. PowerShell can attach its
+debugger to that runspace from the outside.
+
+If instead the build is running in a plain, visible `pwsh`/`powershell`
+window, don't attach to it — a breakpoint or `Wait-Debugger` call already
+turns that same window into its own debugger (an `Entering debug mode`
+message and a `[DBG]: PS>>` prompt appear right there), and no external
+debugger, including VS Code's, can take over a console that's already
+running its own debug loop. Just type debugger commands directly into that
+window.
 
 **From the console**, find the PowerShell process with `Get-Process`, enter
 it with `Enter-PSHostProcess`, and identify the build's runspace with
@@ -754,7 +763,8 @@ Debug-Job -Id <jobId>
 ```
 
 After attaching, execution pauses when the runspace reaches a breakpoint set
-with `Set-PSBreakpoint` or `Wait-Debugger`. To break immediately, use
+with `Set-PSBreakpoint` or `Wait-Debugger`. To break immediately — useful
+for a background job that has no breakpoint set yet — use
 `Debug-Runspace -Id <runspaceId> -BreakAll` (PowerShell 7.2 or later).
 
 **From VS Code**, use the `attach` request type instead of `launch`:
@@ -777,12 +787,14 @@ find out why it's stuck.
 
 If nothing seems to happen after attaching, keep in mind:
 
-- `runspaceId: 1` assumes the build is running on the process's default
-  runspace, which is usually true for a plain `pwsh`/`powershell` window
-  running `Invoke-psake` directly, but isn't guaranteed. If the attach
-  doesn't reach your breakpoint, use `Enter-PSHostProcess`/`Get-Runspace`
-  from a second console to find the real runspace ID and update the
-  configuration.
+- If the target process is a plain interactive console (not a background
+  job or headless process), attaching won't do anything useful — that
+  console already claimed its own debug loop, as explained above. Confirm
+  you're targeting an actual background/headless runspace.
+- `runspaceId: 1` assumes the build is running on the target process's
+  default runspace, which isn't guaranteed for a background job (each job
+  gets its own runspace). Use `Enter-PSHostProcess`/`Get-Runspace` from a
+  second console to find the real runspace ID and update the configuration.
 - Attaching enables PowerShell's `BreakAll` feature, which breaks at the
   *next command the runspace executes* rather than jumping straight to your
   `Wait-Debugger` call or breakpoint. You can land inside psake's own module
