@@ -122,7 +122,7 @@ Set-PSBreakpoint -Variable Configuration -Mode ReadWrite -Script .\psakefile.ps1
 Invoke-psake
 ```
 
-**Method 4: Inline breakpoint**
+**Method 4: Inline breakpoint — prefer `Wait-Debugger`**
 
 Add directly in your psakefile.ps1:
 
@@ -131,12 +131,38 @@ Task Build {
     # Execution will pause here
     Wait-Debugger
 
-    # Or use the older method
-    Set-PSBreakpoint -Script $PSCommandPath -Line $MyInvocation.ScriptLineNumber
-
     exec { dotnet build }
 }
 ```
+
+`Wait-Debugger` is the better fit for task bodies specifically because of
+*how* psake invokes them: `Invoke-psake` dot-sources your psakefile into its
+own module scope rather than running it as a plain top-level script, so a
+line breakpoint you set beforehand with `Set-PSBreakpoint -Script $PSCommandPath
+-Line $MyInvocation.ScriptLineNumber` may not bind the way it would for a
+directly-executed script. `Wait-Debugger` has no such dependency — drop it
+into the task body you want to inspect and PowerShell stops execution there
+unconditionally, no pre-set breakpoint required.
+
+What happens next depends on *where* you ran `Invoke-psake`. If you ran it
+in an ordinary interactive console — a plain terminal window, or VS Code's
+own integrated terminal — that console immediately becomes its own debugger:
+you'll see an `Entering debug mode` message and a `[DBG]: PS>>` prompt right
+there, and you debug with the same `s`/`v`/`o`/`c`/`q` commands as any other
+breakpoint (this is exactly what Microsoft's own `Wait-Debugger` example
+shows — running a script with `Wait-Debugger` in it from `PS D:\>` drops you
+straight into `[DBG]: PS D:\>>` in that same window). Nothing external needs
+to attach, and nothing external *can* take over that debug loop — don't
+bother with VS Code's "attach to process" here, it won't gain control of a
+console that's already debugging itself; just type debugger commands into
+the window where `Invoke-psake` is running.
+
+`Wait-Debugger`'s "waits for a debugger to be attached" behavior only
+matters when there's no interactive console to claim the break — a
+background job (`Start-Job`/`Start-ThreadJob`), a Windows Scheduled Task, or
+a non-interactive CI/remote run. That's the scenario an external debugger
+(VS Code's "attach to process", or `Debug-Runspace`/`Enter-PSHostProcess`
+from another console) is actually for.
 
 ### Debugger Commands
 
