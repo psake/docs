@@ -174,43 +174,51 @@ Get-PSBreakpoint | Remove-PSBreakpoint
 
 ### Debugging in VS Code
 
-If using Visual Studio Code with PowerShell extension:
-
-1. Open your psakefile.ps1 in VS Code
-2. Click in the gutter to set breakpoints (red dots)
-3. Press F5 or use "Run and Debug"
-4. Add launch configuration in `.vscode/launch.json`:
+If using Visual Studio Code with PowerShell extension, add this launch
+configuration to `.vscode/launch.json`:
 
 ```json
 {
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Debug psake Build",
+            "name": "PowerShell Interactive Session",
             "type": "PowerShell",
             "request": "launch",
-            "script": "${workspaceFolder}/psakefile.ps1",
-            "args": [],
             "cwd": "${workspaceFolder}"
         }
     ]
 }
 ```
 
-Or debug the Invoke-psake call:
+It's tempting to instead point a `launch` configuration's `script` property
+directly at `psakefile.ps1` (or even at `Invoke-psake` itself) so F5 "just
+runs the build," but **neither works**: `script` must be a path to a script
+file, never a cmdlet name, so `"script": "Invoke-psake"` never launches
+anything. And launching `psakefile.ps1` on its own throws immediately —
+`Invoke-psake` pushes a psake context (`$psake.Context.Push(...)`) *before*
+dot-sourcing your build file via an internal `Invoke-InBuildFileScope` call;
+skip that step and the first `Task` declaration in the file fails with
+`Exception calling "Peek" with "0" argument(s): "Stack empty."`, because
+`Task` expects that context to already exist.
 
-```json
-{
-    "name": "Debug psake",
-    "type": "PowerShell",
-    "request": "launch",
-    "script": "Invoke-psake",
-    "args": [
-        "-buildFile", "${workspaceFolder}/psakefile.ps1",
-        "-taskList", "Build"
-    ]
-}
+Use "PowerShell Interactive Session" instead: it opens a debugger-attached
+console without targeting a specific script, so you run the build the way
+you actually would:
+
+1. Open your psakefile.ps1 in VS Code.
+2. Click in the gutter to set breakpoints (red dots), or call
+   `Set-PSBreakpoint`/`Wait-Debugger` inline.
+3. Press F5 or use "Run and Debug", selecting "PowerShell Interactive
+   Session". An Integrated Console opens, attached to the debugger.
+4. Type the full `Invoke-psake` command at that prompt:
+
+```powershell
+Invoke-psake -buildFile ./psakefile.ps1 -taskList Build
 ```
+
+Execution stops at your breakpoints as soon as the dot-sourced task body
+reaches them, same as it would in a plain script.
 
 ## Inspecting Task Execution
 
